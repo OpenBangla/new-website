@@ -37,12 +37,12 @@ export function KeyboardDemo() {
         ref={video}
         aria-label="OpenBangla Keyboard typing demo"
         className="aspect-video w-full"
-        width={1280}
-        height={720}
+        width={1920}
+        height={1080}
         muted
         loop
         playsInline
-        preload="none"
+        preload="metadata"
         poster={`${demo}.webp`}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
