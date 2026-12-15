@@ -12,74 +12,73 @@ const themes: Theme[] = ["light", "dark"];
 export function KeyboardDemo() {
   const { resolvedTheme } = useTheme();
   const playersRef = useRef<Record<Theme, HTMLVideoElement | null>>({ light: null, dark: null });
-  const visibleRef = useRef<Theme | null>(null);
   const [visibleTheme, setVisibleTheme] = useState<Theme | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [hasPlayed, setHasPlayed] = useState(false);
+
+  // A theme switch fires both play and pause. Read the pair's final state.
+  function syncPlayback() {
+    setPlaying(themes.some((theme) => playersRef.current[theme]?.paused === false));
+  }
+
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    function onMotionChange() {
+      if (motion.matches) themes.forEach((theme) => playersRef.current[theme]?.pause());
+    }
+    motion.addEventListener("change", onMotionChange);
+    return () => motion.removeEventListener("change", onMotionChange);
+  }, []);
 
   useEffect(() => {
     if (!resolvedTheme) return;
 
-    const targetTheme: Theme = resolvedTheme === "dark" ? "dark" : "light";
-    const otherTheme: Theme = targetTheme === "dark" ? "light" : "dark";
-    const target = playersRef.current[targetTheme];
-    // Only the visible player has a position/play state worth inheriting;
-    // a standby player's currentSrc is set before anything has loaded.
-    const other = visibleRef.current ? playersRef.current[otherTheme] : null;
-    if (!target || visibleRef.current === targetTheme) return;
-    const targetPlayer: HTMLVideoElement = target;
+    const theme = resolvedTheme === "dark" ? "dark" : "light";
+    if (visibleTheme === theme) return;
+    const target = playersRef.current[theme];
+    const current = visibleTheme && playersRef.current[visibleTheme];
+    if (!target) return;
 
-    let cancelled = false;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-    function swap() {
-      if (cancelled) return;
-      const resume = other ? !other.paused : !motion.matches;
-      visibleRef.current = targetTheme;
-      setVisibleTheme(targetTheme);
-      if (resume) void targetPlayer.play().catch(() => {});
-      else targetPlayer.pause();
-      other?.pause();
+    // Until the visitor presses Play, only switch posters.
+    if (!current || (current.paused && current.currentTime === 0)) {
+      setVisibleTheme(theme);
+      return;
     }
 
-    function seekThenSwap() {
-      if (cancelled) return;
-      const position = other ? other.currentTime : 0;
-      if (!position || Math.abs(targetPlayer.currentTime - position) < 1 / 60) swap();
+    const swap = () => {
+      setVisibleTheme(theme);
+      if (!current.paused) void target.play().catch(syncPlayback);
+      current.pause();
+    };
+
+    const seekThenSwap = () => {
+      const position = current.currentTime;
+      if (Math.abs(target.currentTime - position) < 1 / 60) swap();
       else {
-        targetPlayer.addEventListener("seeked", swap, { once: true });
-        targetPlayer.currentTime = position;
+        target.addEventListener("seeked", swap, { once: true });
+        target.currentTime = position;
       }
-    }
+    };
 
-    // Keep the current frame on screen until the incoming theme can show the
-    // same position, then crossfade instead of flashing the poster/blank.
-    if (targetPlayer.readyState >= 2) seekThenSwap();
+    // Keep the current frame visible until the incoming video has caught up.
+    if (target.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) seekThenSwap();
     else {
-      targetPlayer.preload = "auto";
-      targetPlayer.addEventListener("loadeddata", seekThenSwap, { once: true });
-      targetPlayer.load();
+      target.preload = "auto";
+      target.addEventListener("loadeddata", seekThenSwap, { once: true });
+      target.load();
     }
-
-    function onMotionChange() {
-      if (motion.matches && visibleRef.current) playersRef.current[visibleRef.current]?.pause();
-    }
-    motion.addEventListener("change", onMotionChange);
 
     return () => {
-      cancelled = true;
-      targetPlayer.removeEventListener("loadeddata", seekThenSwap);
-      targetPlayer.removeEventListener("seeked", swap);
-      motion.removeEventListener("change", onMotionChange);
+      target.removeEventListener("loadeddata", seekThenSwap);
+      target.removeEventListener("seeked", swap);
     };
-  }, [resolvedTheme]);
+  }, [resolvedTheme, visibleTheme]);
 
   function togglePlayback() {
-    const player = visibleRef.current ? playersRef.current[visibleRef.current] : null;
+    const player = visibleTheme && playersRef.current[visibleTheme];
     if (!player) return;
-    if (player.paused) {
-      if (player.currentTime === 0 && player.readyState === 0) player.load();
-      void player.play().catch(() => {});
-    } else player.pause();
+    if (player.paused) void player.play().catch(syncPlayback);
+    else player.pause();
   }
 
   return (
@@ -92,22 +91,17 @@ export function KeyboardDemo() {
           }}
           aria-label="OpenBangla Keyboard typing demo"
           aria-hidden={visibleTheme !== theme}
-          className={`absolute inset-0 h-full w-full transition-opacity duration-200 motion-reduce:transition-none ${
-            visibleTheme === theme ? "opacity-100" : "pointer-events-none opacity-0"
-          }`}
+          className="absolute inset-0 h-full w-full transition-opacity duration-200 aria-[hidden=true]:opacity-0 motion-reduce:transition-none"
           width={1920}
           height={1080}
           muted
           loop
           playsInline
           preload="none"
-          poster={`${demo}-${theme}.webp`}
-          onPlay={() => {
-            if (visibleRef.current === theme) setPlaying(true);
-          }}
-          onPause={() => {
-            if (visibleRef.current === theme) setPlaying(false);
-          }}
+          poster={!hasPlayed && visibleTheme === theme ? `${demo}-${theme}.webp` : undefined}
+          onPlaying={() => setHasPlayed(true)}
+          onPlay={syncPlayback}
+          onPause={syncPlayback}
         >
           <source
             src={`${demo}-${theme}-av1-1080p60.webm`}
