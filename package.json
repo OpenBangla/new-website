@@ -14,14 +14,14 @@
     "types:check": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@base-ui/react": "^1.9.0",
+    "@base-ui/react": "^1.10.0",
     "@fuma-translate/react": "^1.0.2",
     "cn": "^0.5.2",
     "fumadocs-core": "16.20.5",
-    "fumadocs-mdx": "16.1.2",
+    "fumadocs-mdx": "16.1.6",
     "fumadocs-ui": "npm:@fumadocs/base-ui@16.20.5",
-    "lucide-react": "^1.91.0",
-    "next": "16.5.1",
+    "lucide-react": "^1.94.0",
+    "next": "16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"
@@ -30,17 +30,17 @@
     "@tailwindcss/postcss": "^4.3.5",
     "@types/mdx": "^2.0.14",
     "@types/node": "^26.6.12",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.7.0",
+    "lint-staged": "^17.7.1",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
     "postcss": "^8.5.35",
     "serve": "^14.2.8",
     "tailwindcss": "^4.3.5",
     "tsrs": "^7.1.0-rc.4",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "lint-staged": {
     "*": "oxfmt --no-error-on-unmatched-pattern",
