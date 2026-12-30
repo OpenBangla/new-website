@@ -1,5 +1,12 @@
 # OpenBangla website
 
+## Commits
+
+- Keep each commit focused on one logical change.
+- Split unrelated changes into separate commits.
+- Limit the subject line to 50 characters.
+- Omit type prefixes such as `feat:`, `fix:`, and `chore:`.
+
 ## Fumadocs
 
 This site uses [Fumadocs](https://fumadocs.dev) on Next.js. Check the relevant Fumadocs guide for the task at hand.
